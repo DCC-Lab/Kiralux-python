@@ -15,8 +15,14 @@ state machine, notifications, capture loop, exposure/gain capabilities, and
         frame = cam.snap()            # -> PolarFrame (.s0 / .dolp / .aolp / .falsecolor)
 
 Also available: :class:`Kiralux`, a lightweight non-PhysicalDevice driver for
-quick scripts, and :class:`KiraluxDevice`, a variant whose protocol is described
-by a PyHardwareLibrary ``CommandDictionary`` (with a hardware-free mock).
+quick scripts, :class:`KiraluxDevice`, a variant whose protocol is described
+by a PyHardwareLibrary ``CommandDictionary`` (with a hardware-free mock), and
+:class:`KiraluxDebug`, a hardware-free stand-in for this class itself (a
+synthetic scene, for developing apps with no camera attached).
+
+:class:`PolarFrame`'s picture-making and file-saving methods (``color_image``,
+``dolp_image``, ``save``) need pillow, imported lazily inside them so that
+``import kiralux`` itself never requires it.
 """
 from .frame import PolarFrame, unpack_mosaic, hsv_to_rgb
 from .camera_device import KiraluxCameraDevice, Command, KiraluxError
