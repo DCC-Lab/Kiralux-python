@@ -228,3 +228,33 @@ class TestRawChannels:
         for raw, converted in zip(frame.raw_channels, frame.channels):
             assert converted.dtype == np.float32
             np.testing.assert_array_equal(converted, raw)
+
+
+class TestSharpness:
+    """The focus score: higher when the intensity has more detail, whatever the brightness."""
+
+    @staticmethod
+    def frame_of(intensity):
+        channel = intensity.astype(np.float32)
+        return PolarFrame(mosaic_from_channels(channel, channel, channel, channel))
+
+    @staticmethod
+    def blurred(image):
+        return (image + np.roll(image, 1, 0) + np.roll(image, 1, 1) + np.roll(image, (1, 1), (0, 1))) / 4
+
+    def test_a_uniform_picture_has_none(self):
+        assert self.frame_of(np.full((20, 24), 1000)).sharpness == 0
+
+    def test_a_blurred_picture_scores_lower(self):
+        detail = np.random.default_rng(1).integers(500, 3000, (40, 48)).astype(np.float32)
+        softer = self.blurred(detail)
+        assert self.frame_of(softer).sharpness < self.frame_of(detail).sharpness
+        assert self.frame_of(self.blurred(softer)).sharpness < self.frame_of(softer).sharpness
+
+    def test_does_not_depend_on_the_brightness(self):
+        detail = np.random.default_rng(2).integers(200, 1000, (40, 48))
+        assert self.frame_of(4 * detail).sharpness == pytest.approx(self.frame_of(detail).sharpness, rel=1e-5)
+
+    def test_polarization_alone_is_not_detail(self):
+        # fully polarized uniform light: the mosaic alternates between 0 and 2000, S0 is flat
+        assert uniform(2000, 1000, 0, 1000, shape=(20, 24)).sharpness == pytest.approx(0, abs=1e-4)
